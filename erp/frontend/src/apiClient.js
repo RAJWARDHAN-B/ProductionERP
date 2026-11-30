@@ -74,5 +74,17 @@ const apiRequest = createApiClient({
 export const fetchProductionReports = (filters) =>
   apiRequest(buildProductionReportsPath(filters));
 
+export const createProductionReport = (report) =>
+  apiRequest('/production-reports', {
+    method: 'POST',
+    body: JSON.stringify(report),
+  });
+
+export const updateProductionReport = (id, report) =>
+  apiRequest(`/production-reports/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(report),
+  });
+
 export const deleteProductionReport = (id) =>
   apiRequest(`/production-reports/${encodeURIComponent(id)}`, { method: 'DELETE' });

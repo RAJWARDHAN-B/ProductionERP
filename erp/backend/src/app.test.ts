@@ -12,13 +12,40 @@ type TestPrismaOptions = {
   approval?: TestApproval;
   reports?: unknown[];
   onReportQuery?: (query: Prisma.ProductionReportFindManyArgs) => void;
+  onReportCreate?: (data: Prisma.ProductionReportUncheckedCreateInput) => void;
+  onReportUpdate?: (args: Prisma.ProductionReportUpdateArgs) => void;
+  existingActualProduction?: number;
+  wipRowsUpdated?: number;
+  onWipMutation?: (query: string, values: unknown[]) => void;
   onDelete?: (id: string | undefined) => void;
 };
 
 function createTestPrisma(options: TestPrismaOptions = {}): PrismaClient {
   const approval = options.approval ?? { isApproved: true, role: "production" };
+  const transaction = {
+    productionReport: {
+      create: async ({ data }: Prisma.ProductionReportCreateArgs) => {
+        options.onReportCreate?.(data as Prisma.ProductionReportUncheckedCreateInput);
+        return options.reports?.[0];
+      },
+      findUnique: async () => options.existingActualProduction === undefined
+        ? null
+        : { actualProduction: options.existingActualProduction },
+      update: async (args: Prisma.ProductionReportUpdateArgs) => {
+        options.onReportUpdate?.(args);
+        return options.reports?.[0];
+      },
+    },
+    $executeRaw: async (query: TemplateStringsArray, ...values: unknown[]) => {
+      options.onWipMutation?.(query.join("?"), values);
+      return options.wipRowsUpdated ?? 0;
+    },
+  };
   return {
     $disconnect: async () => {},
+    $transaction: async (
+      callback: (transaction: Prisma.TransactionClient) => Promise<unknown>,
+    ) => callback(transaction as unknown as Prisma.TransactionClient),
     productionReport: {
       findMany: async (query: Prisma.ProductionReportFindManyArgs) => {
         options.onReportQuery?.(query);
@@ -36,8 +63,56 @@ function createTestPrisma(options: TestPrismaOptions = {}): PrismaClient {
   } as unknown as PrismaClient;
 }
 
-const verifyTestAccessToken = async (token: string): Promise<string | null> =>
-  token === "valid-token" ? "operator@example.com" : null;
+const verifyTestAccessToken = async (token: string) =>
+  token === "valid-token"
+    ? { id: "5ee49c68-4f96-48a5-b591-7ccf13020b60", email: "operator@example.com" }
+    : null;
+
+function makeReport(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "2f1d8f78-c66f-4e31-a8f1-0f65b7cc8e37",
+    date: new Date("2026-12-01T00:00:00.000Z"),
+    shift: "1st",
+    machineNo: "M1",
+    operatorName: "Operator",
+    partNo: "PART-1",
+    barcode: "BARCODE-1",
+    prodPerHr: 100,
+    actualProduction: 120,
+    availableHours: 8,
+    whyReason: null,
+    rejection: 0,
+    endPieces: 0,
+    outputHours: 1.2,
+    utilization: 15,
+    machineStatus: null,
+    remarks: "Example",
+    absentOperators: [],
+    createdAt: new Date("2026-12-01T10:00:00.000Z"),
+    userId: "5ee49c68-4f96-48a5-b591-7ccf13020b60",
+    ...overrides,
+  };
+}
+
+const productionReportPayload = {
+  date: "2026-12-01",
+  shift: "1st",
+  machine_no: "M1",
+  operator_name: "Operator",
+  part_no: "PART-1",
+  barcode: "BARCODE-1",
+  prod_per_hr: 100,
+  actual_production: 120,
+  available_hours: 8,
+  why_reason: null,
+  rejection: 0,
+  end_pieces: 0,
+  output_hours: 1.2,
+  utilization: 15,
+  machine_status: null,
+  remarks: "Example",
+  absent_operators: [],
+};
 
 test("health endpoint reports the API as available", async () => {
   const app = await createApp(createTestPrisma(), verifyTestAccessToken);
@@ -122,7 +197,7 @@ test("production report list serializes database columns for existing clients", 
     id: "2f1d8f78-c66f-4e31-a8f1-0f65b7cc8e37",
     date: new Date("2026-12-01T00:00:00.000Z"),
     shift: "1st",
-    machineNo: 7,
+    machineNo: "M7",
     operatorName: "Operator",
     partNo: "PART-1",
     barcode: null,
@@ -155,7 +230,7 @@ test("production report list serializes database columns for existing clients", 
     id: report.id,
     date: "2026-12-01",
     shift: "1st",
-    machine_no: 7,
+    machine_no: "M7",
     operator_name: "Operator",
     part_no: "PART-1",
     barcode: null,
@@ -192,6 +267,117 @@ test("production report list rejects invalid dates and excessive limits", async 
 
   assert.equal(invalidDate.statusCode, 400);
   assert.equal(excessiveLimit.statusCode, 400);
+  await app.close();
+});
+
+test("production report creation saves the report and primary WIP in one transaction", async () => {
+  let createdData: Prisma.ProductionReportUncheckedCreateInput | undefined;
+  const wipMutations: Array<{ query: string; values: unknown[] }> = [];
+  const report = makeReport();
+  const app = await createApp(
+    createTestPrisma({
+      reports: [report],
+      onReportCreate: (data) => { createdData = data; },
+      onWipMutation: (query, values) => wipMutations.push({ query, values }),
+    }),
+    verifyTestAccessToken,
+  );
+  const response = await app.inject({
+    method: "POST",
+    url: "/production-reports",
+    headers: { authorization: "Bearer valid-token" },
+    payload: productionReportPayload,
+  });
+
+  assert.equal(response.statusCode, 201);
+  assert.equal(createdData?.machineNo, "M1");
+  assert.equal(createdData?.userId, "5ee49c68-4f96-48a5-b591-7ccf13020b60");
+  assert.equal(wipMutations.length, 1);
+  assert.match(wipMutations[0].query, /INSERT INTO public\.wip_production_queue/);
+  assert.ok(wipMutations[0].values.includes(120));
+  assert.equal(response.json().user_id, createdData?.userId);
+  await app.close();
+});
+
+test("production report update adjusts primary WIP using the stored production quantity", async () => {
+  let updatedData: Prisma.ProductionReportUpdateArgs["data"] | undefined;
+  const wipMutations: Array<{ query: string; values: unknown[] }> = [];
+  const report = makeReport({ actualProduction: 125 });
+  const app = await createApp(
+    createTestPrisma({
+      reports: [report],
+      existingActualProduction: 100,
+      wipRowsUpdated: 1,
+      onReportUpdate: (args) => { updatedData = args.data; },
+      onWipMutation: (query, values) => wipMutations.push({ query, values }),
+    }),
+    verifyTestAccessToken,
+  );
+  const response = await app.inject({
+    method: "PUT",
+    url: `/production-reports/${report.id}`,
+    headers: { authorization: "Bearer valid-token" },
+    payload: { ...productionReportPayload, actual_production: 125 },
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(updatedData?.actualProduction, 125);
+  assert.equal(wipMutations.length, 1);
+  assert.match(wipMutations[0].query, /UPDATE public\.wip_production_queue/);
+  assert.ok(wipMutations[0].values.includes(25));
+  await app.close();
+});
+
+test("production report update recreates a missing primary WIP entry", async () => {
+  const wipMutations: Array<{ query: string; values: unknown[] }> = [];
+  const report = makeReport({ actualProduction: 125 });
+  const app = await createApp(
+    createTestPrisma({
+      reports: [report],
+      existingActualProduction: 100,
+      onWipMutation: (query, values) => wipMutations.push({ query, values }),
+    }),
+    verifyTestAccessToken,
+  );
+  const response = await app.inject({
+    method: "PUT",
+    url: `/production-reports/${report.id}`,
+    headers: { authorization: "Bearer valid-token" },
+    payload: { ...productionReportPayload, actual_production: 125 },
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(wipMutations.length, 2);
+  assert.match(wipMutations[0].query, /UPDATE public\.wip_production_queue/);
+  assert.match(wipMutations[1].query, /INSERT INTO public\.wip_production_queue/);
+  assert.ok(wipMutations[1].values.includes(125));
+  await app.close();
+});
+
+test("production report update returns not found without mutating WIP", async () => {
+  const app = await createApp(createTestPrisma(), verifyTestAccessToken);
+  const response = await app.inject({
+    method: "PUT",
+    url: "/production-reports/2f1d8f78-c66f-4e31-a8f1-0f65b7cc8e37",
+    headers: { authorization: "Bearer valid-token" },
+    payload: productionReportPayload,
+  });
+
+  assert.equal(response.statusCode, 404);
+  await app.close();
+});
+
+test("production report write rejects invalid calendar dates", async () => {
+  const app = await createApp(createTestPrisma(), verifyTestAccessToken);
+  const response = await app.inject({
+    method: "POST",
+    url: "/production-reports",
+    headers: { authorization: "Bearer valid-token" },
+    payload: { ...productionReportPayload, date: "2026-02-31" },
+  });
+
+  assert.equal(response.statusCode, 400);
+  assert.equal(response.json().error, "Date must be a valid calendar date");
   await app.close();
 });
 

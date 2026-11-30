@@ -37,6 +37,31 @@ test('API client sends the current bearer token', async () => {
   assert.deepEqual(result, { success: true });
 });
 
+test('API client sends JSON write requests with the correct method and content type', async () => {
+  let requestOptions;
+  const request = createApiClient({
+    baseUrl: 'https://erp.example.com',
+    getAccessToken: async () => 'verified-access-token',
+    fetchImpl: async (_url, options) => {
+      requestOptions = options;
+      return new Response(JSON.stringify({ id: 'report-id' }), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+  });
+  const report = { machine_no: 'M1', actual_production: 120 };
+
+  await request('/production-reports', {
+    method: 'POST',
+    body: JSON.stringify(report),
+  });
+
+  assert.equal(requestOptions.method, 'POST');
+  assert.equal(requestOptions.headers.get('Content-Type'), 'application/json');
+  assert.deepEqual(JSON.parse(requestOptions.body), report);
+});
+
 test('API client refuses requests without a session token', async () => {
   let fetchCalled = false;
   const request = createApiClient({

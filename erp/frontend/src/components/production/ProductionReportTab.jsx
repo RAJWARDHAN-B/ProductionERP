@@ -361,7 +361,6 @@ export default function ProductionReportTab({ session }) {
                 initialData={editingReport}
                 onSuccess={() => { setShowForm(false); setEditingReport(null); fetchReports(); }}
                 onCancel={() => { setShowForm(false); setEditingReport(null); }}
-                userId={session.user.id}
               />
             </div>
           </div>

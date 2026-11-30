@@ -11,7 +11,7 @@ model ProductionReport {
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   date             DateTime  @db.Date
   shift            String
-  machineNo        Int       @map("machine_no")
+  machineNo        String    @map("machine_no")
   operatorName     String    @map("operator_name")
   partNo           String    @map("part_no")
   barcode          String?

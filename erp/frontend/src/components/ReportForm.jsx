@@ -1,6 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
-import { fetchProductionReports } from '../apiClient';
+import {
+  createProductionReport,
+  fetchProductionReports,
+  updateProductionReport,
+} from '../apiClient';
 import Select from 'react-select';
 
 /**
@@ -15,7 +19,7 @@ function toHHMM(decimalHours) {
   return `${hrs}:${String(mins).padStart(2, '0')}`;
 }
 
-export default function ReportForm({ initialData, onSuccess, onCancel, userId }) {
+export default function ReportForm({ initialData, onSuccess, onCancel }) {
   const [operatorsData, setOperatorsData] = useState([]);
   const [machinesData, setMachinesData] = useState([]); // full objects with prod_per_hr
   const [machinesDict, setMachinesDict] = useState({}); // { name -> { prod_per_hr } }
@@ -412,66 +416,19 @@ export default function ReportForm({ initialData, onSuccess, onCancel, userId })
         utilization: utilization,
         machine_status: formData.machine_status,
         remarks: `[Units: Prod:${formData.actual_production_unit}, Rej:${formData.rejection_unit}, End:${formData.end_pieces_unit}] ` + finalRemarks,
-        absent_operators: formData.absent_operators,
-        user_id: userId
+        absent_operators: formData.absent_operators
     };
 
-    let error;
-    const newOkQty = Math.max(0, actualProd);
-
-    if (initialData) {
-       // Fetch existing WIP to adjust it correctly
-       const oldWipRes = await supabase.from('wip_production_queue').select('*').eq('source_production_report_id', initialData.id).single();
-       
-       const res = await supabase.from('production_reports').update(payload).eq('id', initialData.id);
-       error = res.error;
-       
-       if (!error) {
-           const oldOkQty = Math.max(0, initialData.actual_production || 0);
-           const diff = newOkQty - oldOkQty;
-           
-           if (oldWipRes.data) {
-               await supabase.from('wip_production_queue').update({
-                   available_qty: Number(oldWipRes.data.available_qty) + diff,
-                   date: payload.date,
-                   shift: payload.shift,
-                   part_no: payload.part_no,
-                   barcode: payload.barcode
-               }).eq('id', oldWipRes.data.id);
-           } else if (newOkQty > 0) {
-               await supabase.from('wip_production_queue').insert([{
-                   source_production_report_id: initialData.id,
-                   date: payload.date,
-                   shift: payload.shift,
-                   part_no: payload.part_no,
-                   barcode: payload.barcode,
-                   available_qty: newOkQty
-               }]);
-           }
-       }
-    } else {
-       const res = await supabase.from('production_reports').insert([payload]).select();
-       error = res.error;
-       if (!error && res.data && res.data.length > 0) {
-           const savedId = res.data[0].id;
-           if (newOkQty > 0) {
-               await supabase.from('wip_production_queue').insert([{
-                   source_production_report_id: savedId,
-                   date: payload.date,
-                   shift: payload.shift,
-                   part_no: payload.part_no,
-                   barcode: payload.barcode,
-                   available_qty: newOkQty
-               }]);
-           }
-       }
-    }
-
-    if (error) {
-       console.error("Submit Error:", error);
-       alert("Error saving record: " + error.message);
-    } else {
-       onSuccess();
+    try {
+      if (initialData) {
+        await updateProductionReport(initialData.id, payload);
+      } else {
+        await createProductionReport(payload);
+      }
+      onSuccess();
+    } catch (error) {
+      console.error('Submit Error:', error);
+      alert('Error saving record: ' + error.message);
     }
   };
 

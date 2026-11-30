@@ -162,15 +162,18 @@ while the schema is being introspected and migrated incrementally. Do not run a 
 schema migration against an existing company database until its complete schema has been
 introspected and baselined.
 
-The frontend uses the authenticated backend API for production-report reads and deletes.
-Production-report creation and updates, along with their WIP queue changes, still use
-Supabase directly and will be migrated separately.
+The frontend uses the authenticated backend API for production-report reads, creates,
+updates, and deletes. Creating or updating a primary production report also adjusts its
+primary WIP queue entry in the same database transaction. Secondary-operation WIP
+consumption and secondary report writes still use Supabase directly.
 
 ### API Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/production-reports` | Authenticated report list; supports `date`, `start_date`/`end_date`, `shift`, and `limit` (maximum 5000) |
+| `POST` | `/production-reports` | Create production report and primary WIP entry transactionally; production/admin |
+| `PUT` | `/production-reports/:id` | Update production report and reconcile primary WIP transactionally; production/admin |
 | `DELETE` | `/production-reports/:id` | Production/admin report deletion |
 | `GET` | `/export-excel` | Production/admin export; requires a Supabase bearer token |
 | `POST` | `/notify-manual-attendance` | HR/admin Telegram alert; requires a Supabase bearer token |

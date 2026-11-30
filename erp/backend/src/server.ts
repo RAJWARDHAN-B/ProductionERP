@@ -45,7 +45,7 @@ async function start(): Promise<void> {
       detectSessionInUrl: false,
     },
   });
-  const verifyAccessToken = async (token: string): Promise<string | null> => {
+  const verifyAccessToken = async (token: string) => {
     const { data, error } = await supabase.auth.getUser(token);
     if (error) {
       if (error.status === 400 || error.status === 401 || error.status === 403) {
@@ -53,7 +53,8 @@ async function start(): Promise<void> {
       }
       throw error;
     }
-    return data.user?.email ?? null;
+    const user = data.user;
+    return user?.id && user.email ? { id: user.id, email: user.email } : null;
   };
 
   const prisma = new PrismaClient({ datasourceUrl: databaseUrl });

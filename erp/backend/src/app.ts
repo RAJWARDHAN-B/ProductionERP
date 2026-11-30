@@ -16,6 +16,31 @@ type ManualAttendancePayload = {
   reason: string;
 };
 
+type VerifiedUser = {
+  id: string;
+  email: string;
+};
+
+type ProductionReportPayload = {
+  date: string;
+  shift: "1st" | "2nd";
+  machine_no: string;
+  operator_name: string;
+  part_no: string;
+  barcode?: string | null;
+  prod_per_hr: number;
+  actual_production: number;
+  available_hours: number;
+  why_reason?: string | null;
+  rejection?: number | null;
+  end_pieces?: number | null;
+  output_hours?: number | null;
+  utilization?: number | null;
+  machine_status?: string | null;
+  remarks?: string | null;
+  absent_operators?: string[];
+};
+
 type AppConfig = {
   telegramBotToken?: string;
   companyName?: string;
@@ -23,7 +48,13 @@ type AppConfig = {
   adminEmail?: string;
 };
 
-type VerifyAccessToken = (token: string) => Promise<string | null>;
+type VerifyAccessToken = (token: string) => Promise<VerifiedUser | null>;
+
+declare module "fastify" {
+  interface FastifyRequest {
+    authenticatedUser: VerifiedUser | null;
+  }
+}
 
 type ProductionReportQuery = {
   date?: string;
@@ -53,6 +84,40 @@ const productionReportQuerySchema = {
     end_date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
     shift: { type: "string", enum: ["1st", "2nd"] },
     limit: { type: "string", pattern: "^[1-9]\\d{0,3}$" },
+  },
+  additionalProperties: false,
+} as const;
+
+const productionReportBodySchema = {
+  type: "object",
+  required: [
+    "date",
+    "shift",
+    "machine_no",
+    "operator_name",
+    "part_no",
+    "prod_per_hr",
+    "actual_production",
+    "available_hours",
+  ],
+  properties: {
+    date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+    shift: { type: "string", enum: ["1st", "2nd"] },
+    machine_no: { type: "string", minLength: 1 },
+    operator_name: { type: "string", minLength: 1 },
+    part_no: { type: "string", minLength: 1 },
+    barcode: { anyOf: [{ type: "string" }, { type: "null" }] },
+    prod_per_hr: { type: "integer" },
+    actual_production: { type: "integer" },
+    available_hours: { type: "number", minimum: 0, maximum: 12 },
+    why_reason: { anyOf: [{ type: "string" }, { type: "null" }] },
+    rejection: { anyOf: [{ type: "integer" }, { type: "null" }] },
+    end_pieces: { anyOf: [{ type: "integer" }, { type: "null" }] },
+    output_hours: { anyOf: [{ type: "number" }, { type: "null" }] },
+    utilization: { anyOf: [{ type: "number" }, { type: "null" }] },
+    machine_status: { anyOf: [{ type: "string" }, { type: "null" }] },
+    remarks: { anyOf: [{ type: "string" }, { type: "null" }] },
+    absent_operators: { type: "array", items: { type: "string" } },
   },
   additionalProperties: false,
 } as const;
@@ -105,11 +170,12 @@ function requireRoles(
       return reply.code(401).send({ error: "Authentication required" });
     }
 
-    const verifiedEmail = await verifyAccessToken(token);
-    const email = verifiedEmail?.trim().toLowerCase();
-    if (!email) {
+    const verifiedUser = await verifyAccessToken(token);
+    const email = verifiedUser?.email.trim().toLowerCase();
+    if (!verifiedUser || !email || !verifiedUser.id) {
       return reply.code(401).send({ error: "Invalid or expired access token" });
     }
+    request.authenticatedUser = verifiedUser;
 
     let role: string | null;
     if (normalizedAdminEmail && email === normalizedAdminEmail) {
@@ -165,6 +231,73 @@ function serializeProductionReport(
   };
 }
 
+function toProductionReportData(
+  payload: ProductionReportPayload,
+  userId: string,
+  date: Date,
+): Prisma.ProductionReportUncheckedCreateInput {
+  return {
+    date,
+    shift: payload.shift,
+    machineNo: payload.machine_no,
+    operatorName: payload.operator_name,
+    partNo: payload.part_no,
+    barcode: payload.barcode ?? null,
+    prodPerHr: payload.prod_per_hr,
+    actualProduction: payload.actual_production,
+    availableHours: payload.available_hours,
+    whyReason: payload.why_reason ?? null,
+    rejection: payload.rejection ?? 0,
+    endPieces: payload.end_pieces ?? 0,
+    outputHours: payload.output_hours ?? null,
+    utilization: payload.utilization ?? null,
+    machineStatus: payload.machine_status ?? null,
+    remarks: payload.remarks ?? null,
+    absentOperators: payload.absent_operators ?? [],
+    userId,
+  };
+}
+
+async function insertPrimaryWip(
+  transaction: Prisma.TransactionClient,
+  reportId: string,
+  data: Prisma.ProductionReportUncheckedCreateInput,
+  availableQty: number,
+): Promise<void> {
+  if (availableQty <= 0) return;
+
+  await transaction.$executeRaw`
+    INSERT INTO public.wip_production_queue
+      (source_production_report_id, date, shift, part_no, barcode, available_qty, stage)
+    VALUES
+      (${reportId}::uuid, ${data.date}::date, ${data.shift}, ${data.partNo},
+       ${data.barcode}, ${availableQty}, 'Primary')
+  `;
+}
+
+async function syncPrimaryWip(
+  transaction: Prisma.TransactionClient,
+  reportId: string,
+  data: Prisma.ProductionReportUncheckedCreateInput,
+  quantityDelta: number,
+  newAvailableQty: number,
+): Promise<void> {
+  const updatedRows = await transaction.$executeRaw`
+    UPDATE public.wip_production_queue
+    SET available_qty = available_qty + ${quantityDelta},
+        date = ${data.date}::date,
+        shift = ${data.shift},
+        part_no = ${data.partNo},
+        barcode = ${data.barcode},
+        stage = 'Primary'
+    WHERE source_production_report_id = ${reportId}::uuid
+  `;
+
+  if (updatedRows === 0) {
+    await insertPrimaryWip(transaction, reportId, data, newAvailableQty);
+  }
+}
+
 export async function createApp(
   prisma: PrismaClient,
   verifyAccessToken: VerifyAccessToken,
@@ -177,6 +310,7 @@ export async function createApp(
   const adminEmail = (config.adminEmail ?? process.env.ADMIN_EMAIL)?.trim().toLowerCase();
 
   await app.register(cors, { origin: true });
+  app.decorateRequest("authenticatedUser", null);
   app.addHook("onClose", async () => {
     await prisma.$disconnect();
   });
@@ -228,6 +362,94 @@ export async function createApp(
         ...(take ? { take } : {}),
       });
       return reports.map(serializeProductionReport);
+    },
+  );
+
+  app.post<{ Body: ProductionReportPayload }>(
+    "/production-reports",
+    {
+      schema: { body: productionReportBodySchema },
+      preHandler: requireRoles(prisma, verifyAccessToken, adminEmail, ["production"]),
+    },
+    async (request, reply) => {
+      const userId = request.authenticatedUser?.id;
+      if (!userId) {
+        return reply.code(401).send({ error: "Authentication required" });
+      }
+
+      const reportDate = parseDatabaseDate(request.body.date);
+      if (!reportDate) {
+        return reply.code(400).send({ error: "Date must be a valid calendar date" });
+      }
+
+      const data = toProductionReportData(request.body, userId, reportDate);
+      const report = await prisma.$transaction(async (transaction) => {
+        const created = await transaction.productionReport.create({ data });
+        await insertPrimaryWip(
+          transaction,
+          created.id,
+          data,
+          Math.max(0, created.actualProduction),
+        );
+        return created;
+      });
+
+      return reply.code(201).send(serializeProductionReport(report));
+    },
+  );
+
+  app.put<{ Params: { id: string }; Body: ProductionReportPayload }>(
+    "/production-reports/:id",
+    {
+      schema: { params: productionReportIdSchema, body: productionReportBodySchema },
+      preHandler: requireRoles(prisma, verifyAccessToken, adminEmail, ["production"]),
+    },
+    async (request, reply) => {
+      const userId = request.authenticatedUser?.id;
+      if (!userId) {
+        return reply.code(401).send({ error: "Authentication required" });
+      }
+
+      const reportDate = parseDatabaseDate(request.body.date);
+      if (!reportDate) {
+        return reply.code(400).send({ error: "Date must be a valid calendar date" });
+      }
+
+      const data = toProductionReportData(request.body, userId, reportDate);
+      try {
+        const updated = await prisma.$transaction(async (transaction) => {
+          const current = await transaction.productionReport.findUnique({
+            where: { id: request.params.id },
+            select: { actualProduction: true },
+          });
+          if (!current) return null;
+
+          const report = await transaction.productionReport.update({
+            where: { id: request.params.id },
+            data,
+          });
+          const oldAvailableQty = Math.max(0, current.actualProduction);
+          const newAvailableQty = Math.max(0, report.actualProduction);
+          await syncPrimaryWip(
+            transaction,
+            report.id,
+            data,
+            newAvailableQty - oldAvailableQty,
+            newAvailableQty,
+          );
+          return report;
+        });
+
+        if (!updated) {
+          return reply.code(404).send({ error: "Production report not found" });
+        }
+        return serializeProductionReport(updated);
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+          return reply.code(404).send({ error: "Production report not found" });
+        }
+        throw error;
+      }
     },
   );
 
