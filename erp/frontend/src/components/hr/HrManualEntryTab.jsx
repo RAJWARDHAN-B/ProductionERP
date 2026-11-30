@@ -127,9 +127,23 @@ export default function HrManualEntryTab({ employees, shifts, onAttendanceUpdate
             alert('Manual attendance saved successfully!');
 
             try {
-                await fetch(`${import.meta.env.VITE_API_URL || 'https://gabrildpr.onrender.com'}/notify-manual-attendance`, {
+                const { data: { session: currentSession }, error: sessionError } =
+                    await supabase.auth.getSession();
+                if (sessionError) throw sessionError;
+                if (!currentSession?.access_token) {
+                    throw new Error('You must be signed in to send the attendance notification.');
+                }
+                const apiUrl = import.meta.env.VITE_API_URL;
+                if (!apiUrl) {
+                    throw new Error('Backend API URL is not configured.');
+                }
+
+                const response = await fetch(`${apiUrl.replace(/\/$/, '')}/notify-manual-attendance`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${currentSession.access_token}`
+                    },
                     body: JSON.stringify({
                         employee_name: `${emp.first_name} ${emp.last_name}`,
                         date: manualForm.date,
@@ -139,6 +153,9 @@ export default function HrManualEntryTab({ employees, shifts, onAttendanceUpdate
                         reason: manualForm.reason
                     })
                 });
+                if (!response.ok) {
+                    throw new Error(`Attendance notification failed (${response.status}).`);
+                }
             } catch (notifyErr) {
                 console.error('Failed to notify:', notifyErr);
             }

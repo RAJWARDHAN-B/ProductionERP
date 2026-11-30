@@ -128,9 +128,16 @@ COMPANY_NAME=Your Company
 ADMIN_EMAIL=admin@example.com
 COMPANY_PORTAL_URL=https://erp.example.com
 SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_KEY=your-service-role-key-here
 TELEGRAM_BOT_TOKEN=your-telegram-bot-token
 ```
+
+Set `ADMIN_EMAIL` to the company's administrator email. The backend validates every
+protected request's Supabase access token, then checks the account's approval and role
+in `user_approvals`. `ADMIN_EMAIL` receives the admin role after token verification.
+This setting only configures the backend; the frontend still has a legacy hard-coded
+admin identity, which must be made configurable before onboarding another company.
 
 ### Run Backend
 ```bash
@@ -154,8 +161,9 @@ introspected and baselined.
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/export-excel` | Export all production reports as `.xlsx` |
-| `POST` | `/notify-manual-attendance` | Send Telegram alert on manual attendance entry |
+| `GET` | `/export-excel` | Production/admin export; requires a Supabase bearer token |
+| `POST` | `/notify-manual-attendance` | HR/admin Telegram alert; requires a Supabase bearer token |
+| `GET` | `/health` | Public API liveness check |
 
 ---
 
@@ -277,7 +285,8 @@ Always runs **on the factory LAN** — cannot be deployed to cloud (needs LAN ac
 | `COMPANY_NAME` | Backend | Company name displayed in the production export |
 | `ADMIN_EMAIL` | Backend | Optional additional admin recipient for manual-attendance notices |
 | `COMPANY_PORTAL_URL` | Backend | Optional company ERP link in Telegram notices |
-| `SUPABASE_URL` | Setup script + Bridge | Supabase project URL |
+| `SUPABASE_URL` | Backend + Setup script + Bridge | Supabase project URL |
+| `SUPABASE_ANON_KEY` | Backend | Public Supabase key used to validate access tokens |
 | `SUPABASE_SERVICE_KEY` | Setup script + Bridge | Service role key (server-side only) |
 | `TELEGRAM_BOT_TOKEN` | Backend | Telegram bot token for notifications |
 | `ESSL_DEVICE_IP` | Bridge | Biometric device LAN IP |
@@ -286,7 +295,7 @@ Always runs **on the factory LAN** — cannot be deployed to cloud (needs LAN ac
 
 > [!CAUTION]
 > Never commit `.env` files to git. The `SUPABASE_SERVICE_KEY` has full DB access with no RLS restrictions. Keep it secret.
-> The current API endpoints still need authenticated-user and role checks before they are suitable for production exposure.
+> The new backend API endpoints enforce Supabase authentication and roles. Most ERP modules still access Supabase directly from the browser and need to be migrated and reviewed separately.
 
 ---
 
