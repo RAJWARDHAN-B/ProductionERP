@@ -1,6 +1,6 @@
 # Module: Dispatch
 
-**Layout Component:** [`DispatchLayout.jsx`](../daily-production-report/frontend/src/components/DispatchLayout.jsx)  
+**Layout Component:** [`DispatchLayout.jsx`](../erp/frontend/src/components/DispatchLayout.jsx)  
 **Theme Color:** Purple  
 **Accessible by roles:** `dispatch`  
 
@@ -109,7 +109,7 @@ CREATE TABLE dispatch_items (
 
 # Module: NPD (New Product Development)
 
-**Layout Component:** [`NpdLayout.jsx`](../daily-production-report/frontend/src/components/NpdLayout.jsx)  
+**Layout Component:** [`NpdLayout.jsx`](../erp/frontend/src/components/NpdLayout.jsx)  
 **Theme Color:** Orange  
 **Accessible by roles:** `npd`  
 

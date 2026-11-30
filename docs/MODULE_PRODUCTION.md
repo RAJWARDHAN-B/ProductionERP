@@ -1,6 +1,6 @@
 # Module: Production
 
-**Layout Component:** [`ProductionLayout.jsx`](../daily-production-report/frontend/src/components/ProductionLayout.jsx)  
+**Layout Component:** [`ProductionLayout.jsx`](../erp/frontend/src/components/ProductionLayout.jsx)  
 **Theme Color:** Indigo  
 **Accessible by roles:** `production`, `material`  
 

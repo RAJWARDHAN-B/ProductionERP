@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
 import { Eye, EyeOff } from 'lucide-react';
+import CompanyLogo from './components/CompanyLogo';
 import ProductionLayout from './components/ProductionLayout';
 import PurchaseLayout from './components/PurchaseLayout';
 import AccountsLayout from './components/AccountsLayout';
@@ -217,18 +218,10 @@ function Auth({ setError }) {
     <div className="min-h-screen bg-slate-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-blend-multiply">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center flex-col items-center text-center">
-          <img
-            src="/GABRIL-LOGO-removebg.png"
-            alt="Gabril Industries Logo"
+          <CompanyLogo
             className="h-24 object-contain drop-shadow-sm mb-4"
-            onError={(e) => {
-              e.target.style.display = 'none';
-              document.getElementById('fallback-title').style.display = 'block';
-            }}
+            fallbackClassName="text-center text-3xl font-extrabold text-slate-900 drop-shadow-sm"
           />
-          <h2 id="fallback-title" className="hidden text-center text-3xl font-extrabold text-slate-900 drop-shadow-sm">
-            GABRIL INDUSTRIES
-          </h2>
         </div>
         <h3 className="mt-2 text-center text-lg font-semibold tracking-tight text-slate-700">
           Manufacturing Execution System

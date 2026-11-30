@@ -1,6 +1,6 @@
 # Module: Admin Panel
 
-**Layout Component:** [`AdminPanel.jsx`](../daily-production-report/frontend/src/components/AdminPanel.jsx)  
+**Layout Component:** [`AdminPanel.jsx`](../erp/frontend/src/components/AdminPanel.jsx)  
 **Theme Color:** Emerald  
 **Accessible by:** `admin@gabril.com` only (hardcoded bypass, no role DB check)  
 

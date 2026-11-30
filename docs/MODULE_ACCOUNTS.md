@@ -1,6 +1,6 @@
 # Module: Accounts
 
-**Layout Component:** [`AccountsLayout.jsx`](../daily-production-report/frontend/src/components/AccountsLayout.jsx)  
+**Layout Component:** [`AccountsLayout.jsx`](../erp/frontend/src/components/AccountsLayout.jsx)  
 **Theme Color:** Teal  
 **Accessible by roles:** `accounts`  
 

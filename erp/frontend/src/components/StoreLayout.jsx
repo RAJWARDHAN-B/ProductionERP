@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import CompanyLogo from './CompanyLogo';
 import { supabase } from '../supabaseClient';
 import { Package, Search, Box, LogOut, AlertTriangle, ClipboardList, RotateCcw, ChevronRight } from 'lucide-react';
 
@@ -90,7 +91,7 @@ export default function StoreLayout({ session }) {
                 <div className="max-w-full px-4 sm:px-6 py-3 flex justify-between items-center">
                     <div className="flex items-center gap-4">
                         <div className="bg-slate-800 p-1.5 rounded-lg border border-slate-700">
-                            <img src="/GABRIL-LOGO-removebg.png" alt="GABRIL" className="h-10 object-contain" />
+                            <CompanyLogo className="h-10 object-contain" fallbackClassName="text-white font-bold" />
                         </div>
                         <div>
                             <h1 className="text-lg font-bold text-white tracking-wide leading-tight">Store &amp; Inventory Management</h1>

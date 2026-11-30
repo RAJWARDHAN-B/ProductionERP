@@ -142,8 +142,8 @@ python spc.py
 
 ## Related Files
 
-- `SPC 11-2-2026.xlsx` — Sample SPC data file (in `references/`)
-- `advanced_pareto_template.xlsx` — Pareto chart template for defect analysis
+- [SPC 11-2-2026.xlsx](<../references/SPC 11-2-2026.xlsx>) — Sample SPC data file
+- [advanced_pareto_template.xlsx](../references/advanced_pareto_template.xlsx) — Pareto chart template for defect analysis
 
 ---
 

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { LogOut, Plus, FileText, ClipboardList, Building, PackageSearch, ChevronRight } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import { companyBranding } from '../companyBranding';
+import CompanyLogo from './CompanyLogo';
 import PurchaseOrdersTab from './purchase/PurchaseOrdersTab';
 import PurchaseCreatePOTab from './purchase/PurchaseCreatePOTab';
 import PurchaseGRNTab from './purchase/PurchaseGRNTab';
@@ -78,11 +80,11 @@ export default function PurchaseLayout({ session }) {
           <div className="max-w-full px-4 sm:px-6 py-3 flex justify-between items-center">
               <div className="flex items-center gap-4">
                   <div className="bg-slate-800 p-1.5 rounded-lg border border-slate-700">
-                      <img src="/GABRIL-LOGO-removebg.png" alt="GABRIL" className="h-10 object-contain" />
+                      <CompanyLogo className="h-10 object-contain" fallbackClassName="text-white font-bold" />
                   </div>
                   <div>
                       <h1 className="text-lg font-bold text-white tracking-wide leading-tight">Purchase Portal</h1>
-                      <p className="text-xs text-cyan-400 uppercase tracking-widest font-bold">Gabril Industries</p>
+                      <p className="text-xs text-cyan-400 uppercase tracking-widest font-bold">{companyBranding.name}</p>
                   </div>
               </div>
               <div className="flex items-center gap-4">

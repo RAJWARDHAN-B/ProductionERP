@@ -60,8 +60,8 @@ Gabril Industries ERP is a **Manufacturing Execution System (MES)** built as a w
 ## Repository Structure
 
 ```
-GabrilERP/
-├── daily-production-report/       ← Main ERP web app
+ProductionERP/
+├── erp/                           ← Main ERP web app
 │   ├── frontend/                  ← React (Vite) SPA
 │   │   ├── src/
 │   │   │   ├── App.jsx            ← Auth + role-based routing
@@ -111,7 +111,9 @@ GabrilERP/
 │
 ├── references/                    ← Business reference documents (PDFs, Excel)
 │
-└── docs/                          ← ← This documentation directory
+├── archive/                       ← Preserved snapshot and source backup
+│
+└── docs/                          ← This documentation directory
 ```
 
 ---
@@ -158,14 +160,14 @@ User visits app
 
 ## Environment Variables
 
-### Frontend (`daily-production-report/frontend/.env`)
+### Frontend (`erp/frontend/.env`)
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
 VITE_API_URL=http://localhost:5000
 ```
 
-### Backend (`daily-production-report/backend/.env`)
+### Backend (`erp/backend/.env`)
 ```env
 PORT=5000
 SUPABASE_URL=https://your-project.supabase.co
@@ -190,13 +192,13 @@ POLL_INTERVAL_HOURS=12
 
 ```bash
 # 1. Start backend API
-cd daily-production-report/backend
+cd erp/backend
 npm install
 npm start
 # → Listening on http://localhost:5000
 
 # 2. Start frontend
-cd daily-production-report/frontend
+cd erp/frontend
 npm install
 npm run dev
 # → http://localhost:5173

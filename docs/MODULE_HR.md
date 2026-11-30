@@ -1,6 +1,6 @@
 # Module: HR (Human Resources)
 
-**Layout Component:** [`HrLayout.jsx`](../daily-production-report/frontend/src/components/HrLayout.jsx)  
+**Layout Component:** [`HrLayout.jsx`](../erp/frontend/src/components/HrLayout.jsx)  
 **Theme Color:** Pink  
 **Accessible by roles:** `hr`  
 

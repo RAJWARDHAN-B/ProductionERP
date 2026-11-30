@@ -1,6 +1,6 @@
 # Module: Quality
 
-**Layout Component:** [`QualityLayout.jsx`](../daily-production-report/frontend/src/components/QualityLayout.jsx)  
+**Layout Component:** [`QualityLayout.jsx`](../erp/frontend/src/components/QualityLayout.jsx)  
 **Theme Color:** Rose / Red  
 **Accessible by roles:** `quality`  
 

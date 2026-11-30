@@ -1,6 +1,6 @@
 # Module: Purchase
 
-**Layout Component:** [`PurchaseLayout.jsx`](../daily-production-report/frontend/src/components/PurchaseLayout.jsx)  
+**Layout Component:** [`PurchaseLayout.jsx`](../erp/frontend/src/components/PurchaseLayout.jsx)  
 **Theme Color:** Cyan  
 **Accessible by roles:** `purchase`  
 

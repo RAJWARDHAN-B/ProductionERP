@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import { companyBranding } from '../companyBranding';
+import CompanyLogo from './CompanyLogo';
 import { LogOut, ClipboardList, Activity, Package, ChevronRight, Wrench } from 'lucide-react';
 
 import ProductionReportTab from './production/ProductionReportTab';
@@ -30,11 +32,11 @@ export default function ProductionLayout({ session }) {
             
           <div className="flex items-center gap-4">
               <div className="bg-slate-800 p-1.5 rounded-lg border border-slate-700 shadow-inner">
-                <img src="/GABRIL-LOGO-removebg.png" alt="GABRIL logo" className="h-10 object-contain" />
+                <CompanyLogo className="h-10 object-contain" fallbackClassName="text-white font-bold" />
               </div>
              <div>
                <h1 className="text-lg font-bold text-white tracking-wide leading-tight">Manufacturing Execution</h1>
-               <p className="text-xs text-indigo-400 uppercase tracking-widest font-bold">Gabril Industries</p>
+               <p className="text-xs text-indigo-400 uppercase tracking-widest font-bold">{companyBranding.name}</p>
              </div>
           </div>
 

@@ -1002,7 +1002,7 @@ If GabrilERP is accessed from outside the office:
 
 ```
 GabrilERP/
-├── daily-production-report/
+├── erp/
 │   └── frontend/src/
 │       ├── components/
 │       │   ├── purchase/          (existing)

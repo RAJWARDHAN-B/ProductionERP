@@ -16,6 +16,17 @@
 
 ## 1. Supabase Setup
 
+Each company should have its own deployment and Supabase project, including
+separate authentication, database, and service credentials. This application
+does not currently implement shared-database tenant isolation.
+
+> [!WARNING]
+> The branding settings below only configure the login page, portal headers,
+> browser title, and favicon. The application still contains company-specific
+> administrator logic, document details, exports, and integration URLs. Do not
+> deploy it for another company until those workflows and the database access
+> policies have been reviewed and made configurable.
+
 ### 1.1 Create Project
 1. Go to [supabase.com](https://supabase.com) and create a new project
 2. Note your **Project URL** and **Anon Key** (Settings → API)
@@ -59,7 +70,7 @@ In Supabase SQL Editor, run these files **in order**:
 ## 2. Frontend Setup
 
 ```bash
-cd daily-production-report/frontend
+cd erp/frontend
 
 # Install dependencies
 npm install
@@ -73,7 +84,16 @@ Edit `frontend/.env`:
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key-here
 VITE_API_URL=http://localhost:5000
+VITE_COMPANY_NAME=Gabril Industries
+VITE_COMPANY_LOGO_URL=/GABRIL-LOGO-removebg.png
+VITE_COMPANY_FAVICON_URL=/Gab-icon.png
 ```
+
+For a different deployment, set the three branding variables and place the
+referenced image files in `frontend/public/` (or use accessible image URLs).
+They are public, build-time Vite settings: rebuild and redeploy after changes.
+Omitting them retains the existing Gabril branding. Do not put service-role keys
+or other secrets in `VITE_` variables.
 
 ### Run in Development
 ```bash
@@ -92,7 +112,7 @@ npm run build
 ## 3. Backend API Setup
 
 ```bash
-cd daily-production-report/backend
+cd erp/backend
 
 # Install dependencies
 npm install
@@ -210,7 +230,7 @@ python spc.py
 # Install Vercel CLI
 npm i -g vercel
 
-cd daily-production-report/frontend
+cd erp/frontend
 vercel --prod
 ```
 
@@ -218,10 +238,11 @@ Set environment variables in Vercel Dashboard → Project Settings → Environme
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
 - `VITE_API_URL` → your backend URL (e.g., Railway URL)
+- `VITE_COMPANY_NAME`, `VITE_COMPANY_LOGO_URL`, `VITE_COMPANY_FAVICON_URL` → optional UI branding
 
 ### Backend (Railway / Render)
 
-Deploy `daily-production-report/backend/` as a Node.js service. Set environment variables on the platform.
+Deploy `erp/backend/` as a Node.js service. Set environment variables on the platform.
 
 ### eSSL Bridge
 Always runs **on the factory LAN** — cannot be deployed to cloud (needs LAN access to biometric device).

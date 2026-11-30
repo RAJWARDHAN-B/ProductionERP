@@ -1,6 +1,6 @@
 # Module: Store
 
-**Layout Component:** [`StoreLayout.jsx`](../daily-production-report/frontend/src/components/StoreLayout.jsx)  
+**Layout Component:** [`StoreLayout.jsx`](../erp/frontend/src/components/StoreLayout.jsx)  
 **Theme Color:** Amber / Yellow  
 **Accessible by roles:** `store`  
 

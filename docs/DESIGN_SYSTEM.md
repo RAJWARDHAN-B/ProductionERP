@@ -1,6 +1,6 @@
 # Design System & UI Guidelines
 
-> Source of truth: [`DESIGN.md`](../daily-production-report/DESIGN.md)
+> Source of truth: [`DESIGN.md`](../erp/DESIGN.md)
 
 ---
 

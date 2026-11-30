@@ -40,7 +40,7 @@ flowchart TD
 
 ## 📊 Phase 1: Database Schema Changes
 
-**File:** `daily-production-report/update_schema.sql` (extend existing)
+**File:** [`erp/update_schema.sql`](../../erp/update_schema.sql) (extend existing)
 
 ### 1.1 — Alter `purchase_orders` Table
 
