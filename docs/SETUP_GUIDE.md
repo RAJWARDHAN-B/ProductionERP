@@ -141,8 +141,8 @@ TELEGRAM_BOT_TOKEN=your-telegram-bot-token
 Set `ADMIN_EMAIL` to the company's administrator email. The backend validates every
 protected request's Supabase access token, then checks the account's approval and role
 in `user_approvals`. `ADMIN_EMAIL` receives the admin role after token verification.
-This setting only configures the backend; the frontend still has a legacy hard-coded
-admin identity, which must be made configurable before onboarding another company.
+The frontend admin identity is configurable through `VITE_ADMIN_EMAIL`; keep it aligned
+with the backend setting.
 
 ### Run Backend
 ```bash
@@ -155,20 +155,32 @@ npm start
 # → http://localhost:5000
 ```
 
-The backend uses Prisma to read the existing `production_reports` and `user_approvals`
+The backend uses Prisma to access the existing `production_reports` and `user_approvals`
 tables. Set `DATABASE_URL` to the company's PostgreSQL connection string; it is distinct
 from the Supabase URL and API keys. Existing Supabase SQL remains the source of truth
 while the schema is being introspected and migrated incrementally. Do not run a Prisma
 schema migration against an existing company database until its complete schema has been
 introspected and baselined.
 
+The frontend uses the authenticated backend API for production-report reads and deletes.
+Production-report creation and updates, along with their WIP queue changes, still use
+Supabase directly and will be migrated separately.
+
 ### API Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
+| `GET` | `/production-reports` | Authenticated report list; supports `date`, `start_date`/`end_date`, `shift`, and `limit` (maximum 5000) |
+| `DELETE` | `/production-reports/:id` | Production/admin report deletion |
 | `GET` | `/export-excel` | Production/admin export; requires a Supabase bearer token |
 | `POST` | `/notify-manual-attendance` | HR/admin Telegram alert; requires a Supabase bearer token |
 | `GET` | `/health` | Public API liveness check |
+
+The report list requires a valid Supabase bearer token and an approved account with a
+production, material, purchase, accounts, store, quality, HR, dispatch, or NPD role;
+the configured administrator is also allowed. A single `date` filter cannot be combined
+with a date range. If `limit` is omitted, the endpoint returns all matching reports to
+preserve existing screen behavior.
 
 ---
 

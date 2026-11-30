@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '../../supabaseClient';
+import { fetchProductionReports } from '../../apiClient';
 import { FileSpreadsheet, Download } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
@@ -21,18 +21,11 @@ export default function ProductionOEETab({ session }) {
       const daysInMonth = new Date(year, month, 0).getDate();
       const endDate = `${selectedMonth}-${daysInMonth}`;
 
-      let query = supabase
-        .from('production_reports')
-        .select('date, machine_no, utilization')
-        .gte('date', startDate)
-        .lte('date', endDate);
-
-      if (selectedShift !== 'both') {
-         query = query.eq('shift', selectedShift);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
+      const data = await fetchProductionReports({
+        startDate,
+        endDate,
+        shift: selectedShift === 'both' ? undefined : selectedShift,
+      });
 
       // Group by date and machine
       const dataMap = {};
@@ -198,13 +191,7 @@ export default function ProductionOEETab({ session }) {
       const startDate = `${selectedYear}-01-01`;
       const endDate = `${selectedYear}-12-31`;
 
-      const { data, error } = await supabase
-        .from('production_reports')
-        .select('date, utilization')
-        .gte('date', startDate)
-        .lte('date', endDate);
-
-      if (error) throw error;
+      const data = await fetchProductionReports({ startDate, endDate });
 
       // Group by month
       const monthlyData = {

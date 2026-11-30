@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import CompanyLogo from './CompanyLogo';
 import { supabase } from '../supabaseClient';
+import { fetchProductionReports } from '../apiClient';
 import { Package, Search, Box, LogOut, AlertTriangle, ClipboardList, RotateCcw, ChevronRight } from 'lucide-react';
 
 import StoreRawMaterialsTab from './store/StoreRawMaterialsTab';
@@ -22,7 +23,6 @@ export default function StoreLayout({ session }) {
     const [finishedGoods, setFinishedGoods] = useState([]);
     const [requisitions, setRequisitions] = useState([]);
     const [returns, setReturns] = useState([]);
-    const [wipInventory, setWipInventory] = useState([]);
     const [secondaryReports, setSecondaryReports] = useState([]);
     const [qualityReports, setQualityReports] = useState([]);
     const [partsMap, setPartsMap] = useState({});
@@ -37,44 +37,47 @@ export default function StoreLayout({ session }) {
 
     const fetchAll = async () => {
         setLoading(true);
-        const [rawRes, fgRes, reqRes, retRes, wipRes, partsRes, reportsRes, secRes, dispRes, qrRes] = await Promise.all([
-            supabase.from('items').select('*').order('item_name'),
-            supabase.from('finished_goods').select('*').order('name'),
-            supabase.from('material_requisitions').select('*, items(item_name, unit)').order('requested_at', { ascending: false }),
-            supabase.from('material_returns').select('*, items(item_name, unit)').order('requested_at', { ascending: false }),
-            supabase.from('wip_production_queue').select('*, production_reports(operator_name, machine_no)').gt('available_qty', 0).order('date', { ascending: false }),
-            supabase.from('parts').select('*').order('part_no'),
-            supabase.from('production_reports').select('part_no, actual_production, rejection, end_pieces, remarks, machine_no, date').order('created_at', { ascending: false }).limit(1500),
-            supabase.from('inspection_secondary_reports').select('sec_part_no, sec_prod_qty, sec_rejection_qty, sec_operation_type, date').not('sec_part_no', 'is', null).order('created_at', { ascending: false }).limit(1500),
-            supabase.from('dispatch_records').select('part_no, dispatched_qty, date').order('date', { ascending: false }),
-            supabase.from('quality_reports').select('part_no, operation_type, prod_qty, rejection_qty, rework_qty, date').order('created_at', { ascending: false }).limit(1500),
-        ]);
-        if (rawRes.data) setItems(rawRes.data);
-        if (fgRes.data) setFinishedGoods(fgRes.data);
-        if (reqRes.data) setRequisitions(reqRes.data);
-        if (retRes.data) setReturns(retRes.data);
-        if (wipRes.data) setWipInventory(wipRes.data);
-        if (partsRes.data) {
-            const map = {};
-            partsRes.data.forEach(p => {
-                const rawQops = p.quality_operations || [];
-                const qualityOps = Array.isArray(rawQops) && rawQops.length > 0 && typeof rawQops[0] === 'string'
-                    ? rawQops.map(s => ({ stepName: s, reasons: [] }))
-                    : rawQops;
-                map[p.part_no] = {
-                    grossWeight: p.gross_weight,
-                    rawMaterialId: p.raw_material_id,
-                    ops: p.secondary_operations || [],
-                    qualityOps,
-                };
-            });
-            setPartsMap(map);
+        try {
+            const [rawRes, fgRes, reqRes, retRes, partsRes, reports, secRes, dispRes, qrRes] = await Promise.all([
+                supabase.from('items').select('*').order('item_name'),
+                supabase.from('finished_goods').select('*').order('name'),
+                supabase.from('material_requisitions').select('*, items(item_name, unit)').order('requested_at', { ascending: false }),
+                supabase.from('material_returns').select('*, items(item_name, unit)').order('requested_at', { ascending: false }),
+                supabase.from('parts').select('*').order('part_no'),
+                fetchProductionReports({ limit: 1500 }),
+                supabase.from('inspection_secondary_reports').select('sec_part_no, sec_prod_qty, sec_rejection_qty, sec_operation_type, date').not('sec_part_no', 'is', null).order('created_at', { ascending: false }).limit(1500),
+                supabase.from('dispatch_records').select('part_no, dispatched_qty, date').order('date', { ascending: false }),
+                supabase.from('quality_reports').select('part_no, operation_type, prod_qty, rejection_qty, rework_qty, date').order('created_at', { ascending: false }).limit(1500),
+            ]);
+            if (rawRes.data) setItems(rawRes.data);
+            if (fgRes.data) setFinishedGoods(fgRes.data);
+            if (reqRes.data) setRequisitions(reqRes.data);
+            if (retRes.data) setReturns(retRes.data);
+            if (partsRes.data) {
+                const map = {};
+                partsRes.data.forEach(p => {
+                    const rawQops = p.quality_operations || [];
+                    const qualityOps = Array.isArray(rawQops) && rawQops.length > 0 && typeof rawQops[0] === 'string'
+                        ? rawQops.map(s => ({ stepName: s, reasons: [] }))
+                        : rawQops;
+                    map[p.part_no] = {
+                        grossWeight: p.gross_weight,
+                        rawMaterialId: p.raw_material_id,
+                        ops: p.secondary_operations || [],
+                        qualityOps,
+                    };
+                });
+                setPartsMap(map);
+            }
+            if (qrRes.data) setQualityReports(qrRes.data);
+            setProductionReports(reports);
+            if (secRes.data) setSecondaryReports(secRes.data);
+            if (dispRes.data) setAllDispatchRecords(dispRes.data);
+        } catch (error) {
+            console.error('Failed to load store data:', error);
+        } finally {
+            setLoading(false);
         }
-        if (qrRes.data) setQualityReports(qrRes.data);
-        if (reportsRes.data) setProductionReports(reportsRes.data);
-        if (secRes.data) setSecondaryReports(secRes.data);
-        if (dispRes.data) setAllDispatchRecords(dispRes.data);
-        setLoading(false);
     };
 
     const handleLogout = async () => { await supabase.auth.signOut(); };

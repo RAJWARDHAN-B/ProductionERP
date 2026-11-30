@@ -1,5 +1,6 @@
 import { useState, useEffect, Fragment } from 'react';
 import { supabase } from '../../supabaseClient';
+import { deleteProductionReport, fetchProductionReports } from '../../apiClient';
 import { LogOut, FileSpreadsheet, Plus, Trash2, Edit2, HardHat, TrendingUp, Clock, Factory, Filter, ChevronDown, ChevronRight } from 'lucide-react';
 import ReportForm from '../ReportForm';
 import ExcelJS from 'exceljs';
@@ -75,21 +76,23 @@ export default function ProductionReportTab({ session }) {
 
   const fetchReports = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('production_reports')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) console.error('Error fetching:', error);
-    else setReports(data);
-    setLoading(false);
+    try {
+      setReports(await fetchProductionReports());
+    } catch (error) {
+      console.error('Error fetching production reports:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete record permanently?")) return;
-    const { error } = await supabase.from('production_reports').delete().eq('id', id);
-    if (error) alert(error.message);
-    else fetchReports();
+    try {
+      await deleteProductionReport(id);
+      await fetchReports();
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   const handleSignOut = async () => {

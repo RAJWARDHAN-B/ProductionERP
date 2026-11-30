@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
+import { fetchProductionReports } from '../apiClient';
 import CompanyLogo from './CompanyLogo';
 import {
   LogOut, Package, ClipboardList, Plus, Save, FileSpreadsheet,
@@ -781,7 +782,15 @@ function WipSheetTab({ userId }) {
       });
       setPartsMap(pMap);
     }
-    const { data: prodData }    = await supabase.from('production_reports').select('part_no, actual_production, rejection').eq('date', dateFilter);
+    let prodData;
+    try {
+      prodData = await fetchProductionReports({ date: dateFilter });
+    } catch (error) {
+      console.error('Failed to load production reports for WIP dashboard:', error);
+      alert(`Failed to load production reports for WIP dashboard: ${error.message}`);
+      setLoading(false);
+      return;
+    }
     const { data: secData }     = await supabase.from('inspection_secondary_reports').select('sec_part_no, sec_operation_type, sec_prod_qty').eq('date', dateFilter).not('sec_part_no', 'is', null);
     const { data: dispData }    = await supabase.from('dispatch_records').select('part_no, schedule_qty, dispatched_qty').eq('date', dateFilter);
     const { data: openBalData } = await supabase.from('wip_opening_balance').select('part_no, opening_balance').eq('date', dateFilter);

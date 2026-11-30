@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import CompanyLogo from './CompanyLogo';
 import { supabase } from '../supabaseClient';
+import { fetchProductionReports } from '../apiClient';
 import {
     LogOut, ClipboardCheck, PackageCheck, Settings, AlertTriangle,
     Play, ChevronRight, Microscope
@@ -88,16 +89,24 @@ export default function QualityLayout({ session }) {
     const fetchManufacturedData = async () => {
         setLoadingData(true);
         setDbError(false);
-        const [pRes, prRes, srRes, qrRes] = await Promise.all([
+        let productionReports;
+        try {
+            productionReports = await fetchProductionReports();
+        } catch (error) {
+            console.error('Failed to load production reports for quality dashboard:', error);
+            setDbError(true);
+            setLoadingData(false);
+            return;
+        }
+        const [pRes, srRes, qrRes] = await Promise.all([
             supabase.from('parts').select('*').order('part_no'),
-            supabase.from('production_reports').select('part_no, actual_production, rejection').order('created_at', { ascending: false }),
             supabase.from('inspection_secondary_reports').select('sec_part_no, sec_operation_type, sec_prod_qty, sec_rejection_qty').not('sec_part_no', 'is', null).order('created_at', { ascending: false }),
             supabase.from('quality_reports').select('*').order('created_at', { ascending: false })
         ]);
         if (qrRes.error) setDbError(true);
         else setQualityReports(qrRes.data || []);
         if (pRes.data) setParts(pRes.data);
-        if (prRes.data) setProductionReports(prRes.data);
+        setProductionReports(productionReports);
         if (srRes.data) setSecondaryReports(srRes.data);
         setLoadingData(false);
     };

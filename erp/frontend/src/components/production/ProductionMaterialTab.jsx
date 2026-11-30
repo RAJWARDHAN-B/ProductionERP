@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
+import { fetchProductionReports } from '../../apiClient';
 import { ClipboardList, RotateCcw, CheckCircle, AlertCircle, Plus, LogOut, Package, ChevronRight } from 'lucide-react';
 
 export default function ProductionMaterialTab({ session }) {
@@ -43,14 +44,15 @@ export default function ProductionMaterialTab({ session }) {
 
     const fetchData = async () => {
         setLoading(true);
-        const [itemsRes, reqRes, retRes, partsRes, reportsRes] = await Promise.all([
+        try {
+        const [itemsRes, reqRes, retRes, partsRes, reports] = await Promise.all([
             supabase.from('items').select('id, item_name, unit, current_stock').order('item_name'),
             supabase.from('material_requisitions').select('*, items(item_name, unit)')
                 .eq('requested_by', session.user.id).order('requested_at', { ascending: false }),
             supabase.from('material_returns').select('*, items(item_name, unit)')
                 .eq('requested_by', session.user.id).order('requested_at', { ascending: false }),
             supabase.from('parts').select('part_no, gross_weight, raw_material_id').not('raw_material_id', 'is', null),
-            supabase.from('production_reports').select('part_no, actual_production, rejection, end_pieces, remarks').order('created_at', { ascending: false }).limit(500),
+            fetchProductionReports({ limit: 500 }),
         ]);
         if (itemsRes.data) setRawItems(itemsRes.data);
         if (reqRes.data) setMyRequisitions(reqRes.data);
@@ -60,8 +62,13 @@ export default function ProductionMaterialTab({ session }) {
             partsRes.data.forEach(p => { map[p.part_no] = { grossWeight: p.gross_weight, rawMaterialId: p.raw_material_id }; });
             setPartsMap(map);
         }
-        if (reportsRes.data) setProductionReports(reportsRes.data);
-        setLoading(false);
+        setProductionReports(reports);
+        } catch (error) {
+            console.error('Failed to load material dashboard data:', error);
+            alert(`Failed to load material dashboard data: ${error.message}`);
+        } finally {
+            setLoading(false);
+        }
     };
 
     // Generate unique request number

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../supabaseClient';
+import { fetchProductionReports } from '../../apiClient';
 import { Activity } from 'lucide-react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, 
@@ -18,12 +18,13 @@ export default function AdminAnalyticsTab() {
 
   const fetchReports = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from('production_reports')
-      .select('*')
-      .order('created_at', { ascending: false });
-    if (data) setReports(data);
-    setLoading(false);
+    try {
+      setReports(await fetchProductionReports());
+    } catch (error) {
+      console.error('Error fetching production reports:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (loading) {

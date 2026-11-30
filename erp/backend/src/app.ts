@@ -5,7 +5,7 @@ import Fastify, {
   type FastifyReply,
   type FastifyRequest,
 } from "fastify";
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 
 type ManualAttendancePayload = {
   employee_name: string;
@@ -24,6 +24,49 @@ type AppConfig = {
 };
 
 type VerifyAccessToken = (token: string) => Promise<string | null>;
+
+type ProductionReportQuery = {
+  date?: string;
+  start_date?: string;
+  end_date?: string;
+  shift?: "1st" | "2nd";
+  limit?: string;
+};
+
+const productionReportRoles = [
+  "production",
+  "material",
+  "purchase",
+  "accounts",
+  "store",
+  "quality",
+  "hr",
+  "dispatch",
+  "npd",
+] as const;
+
+const productionReportQuerySchema = {
+  type: "object",
+  properties: {
+    date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+    start_date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+    end_date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+    shift: { type: "string", enum: ["1st", "2nd"] },
+    limit: { type: "string", pattern: "^[1-9]\\d{0,3}$" },
+  },
+  additionalProperties: false,
+} as const;
+
+const productionReportIdSchema = {
+  type: "object",
+  required: ["id"],
+  properties: {
+    id: {
+      type: "string",
+      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+    },
+  },
+} as const;
 
 const manualAttendanceSchema = {
   type: "object",
@@ -88,6 +131,40 @@ function requireRoles(
   };
 }
 
+function parseDatabaseDate(value: string): Date | null {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
+    ? null
+    : date;
+}
+
+function serializeProductionReport(
+  report: Prisma.ProductionReportGetPayload<Record<string, never>>,
+) {
+  return {
+    id: report.id,
+    date: report.date.toISOString().slice(0, 10),
+    shift: report.shift,
+    machine_no: report.machineNo,
+    operator_name: report.operatorName,
+    part_no: report.partNo,
+    barcode: report.barcode,
+    prod_per_hr: report.prodPerHr,
+    actual_production: report.actualProduction,
+    available_hours: Number(report.availableHours),
+    why_reason: report.whyReason,
+    rejection: report.rejection,
+    end_pieces: report.endPieces,
+    output_hours: report.outputHours === null ? null : Number(report.outputHours),
+    utilization: report.utilization === null ? null : Number(report.utilization),
+    machine_status: report.machineStatus,
+    remarks: report.remarks,
+    absent_operators: report.absentOperators,
+    created_at: report.createdAt?.toISOString() ?? null,
+    user_id: report.userId,
+  };
+}
+
 export async function createApp(
   prisma: PrismaClient,
   verifyAccessToken: VerifyAccessToken,
@@ -105,6 +182,73 @@ export async function createApp(
   });
 
   app.get("/health", async () => ({ status: "ok" }));
+
+  app.get<{ Querystring: ProductionReportQuery }>(
+    "/production-reports",
+    {
+      schema: { querystring: productionReportQuerySchema },
+      preHandler: requireRoles(
+        prisma,
+        verifyAccessToken,
+        adminEmail,
+        productionReportRoles,
+      ),
+    },
+    async (request, reply) => {
+      const { date, start_date: startDate, end_date: endDate, shift, limit } = request.query;
+      if (date && (startDate || endDate)) {
+        return reply.code(400).send({ error: "Use date or a date range, not both" });
+      }
+
+      const from = date ?? startDate;
+      const to = date ?? endDate;
+      const fromDate = from ? parseDatabaseDate(from) : undefined;
+      const toDate = to ? parseDatabaseDate(to) : undefined;
+      if ((from && !fromDate) || (to && !toDate)) {
+        return reply.code(400).send({ error: "Date must be a valid calendar date" });
+      }
+
+      const take = limit ? Number(limit) : undefined;
+      if (take !== undefined && take > 5000) {
+        return reply.code(400).send({ error: "Limit cannot exceed 5000" });
+      }
+
+      const where: Prisma.ProductionReportWhereInput = {};
+      if (fromDate || toDate) {
+        where.date = {
+          ...(fromDate ? { gte: fromDate } : {}),
+          ...(toDate ? { lte: toDate } : {}),
+        };
+      }
+      if (shift) where.shift = shift;
+
+      const reports = await prisma.productionReport.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        ...(take ? { take } : {}),
+      });
+      return reports.map(serializeProductionReport);
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/production-reports/:id",
+    {
+      schema: { params: productionReportIdSchema },
+      preHandler: requireRoles(prisma, verifyAccessToken, adminEmail, ["production"]),
+    },
+    async (request, reply) => {
+      try {
+        await prisma.productionReport.delete({ where: { id: request.params.id } });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+          return reply.code(404).send({ error: "Production report not found" });
+        }
+        throw error;
+      }
+      return reply.code(204).send();
+    },
+  );
 
   app.get(
     "/export-excel",

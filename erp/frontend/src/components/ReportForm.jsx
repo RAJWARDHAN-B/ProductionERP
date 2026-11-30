@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
+import { fetchProductionReports } from '../apiClient';
 import Select from 'react-select';
 
 /**
@@ -23,6 +24,8 @@ export default function ReportForm({ initialData, onSuccess, onCancel, userId })
   const [whyReasons, setWhyReasons] = useState([]);
   const [remarkOpts, setRemarkOpts] = useState({ maintenance: [], tooling: [], action_taken: [] });
   const [availableMaterials, setAvailableMaterials] = useState({});
+  const [productionReportsReady, setProductionReportsReady] = useState(false);
+  const [productionReportsError, setProductionReportsError] = useState('');
 
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
@@ -204,11 +207,20 @@ export default function ReportForm({ initialData, onSuccess, onCancel, userId })
     }
 
     // --- MATERIAL CALCULATIONS ---
-    const [req, ret, prod] = await Promise.all([
-       supabase.from('material_requisitions').select('item_id, issued_qty').eq('status', 'Approved'),
-       supabase.from('material_returns').select('item_id, return_qty').eq('status', 'Approved'),
-       supabase.from('production_reports').select('id, part_no, actual_production, rejection, remarks')
-    ]);
+    let req;
+    let ret;
+    let prod;
+    try {
+        [req, ret, prod] = await Promise.all([
+            supabase.from('material_requisitions').select('item_id, issued_qty').eq('status', 'Approved'),
+            supabase.from('material_returns').select('item_id, return_qty').eq('status', 'Approved'),
+            fetchProductionReports()
+        ]);
+    } catch (error) {
+        console.error('Failed to load production data for material calculations:', error);
+        setProductionReportsError(error.message);
+        return;
+    }
 
     const matStock = {}; // raw_material_id -> available (Kgs)
     
@@ -223,14 +235,14 @@ export default function ReportForm({ initialData, onSuccess, onCancel, userId })
         });
     }
     
-    if (prod.data && ptRes.data) {
+    if (prod && ptRes.data) {
         // Create lookup for part -> raw_material & gross_weight
         const pMap = {};
         ptRes.data.forEach(p => {
             pMap[p.part_no] = { raw_id: p.raw_material_id, gw: p.gross_weight };
         });
 
-        prod.data.forEach(pr => {
+        prod.forEach(pr => {
             const partInfo = pMap[pr.part_no];
             if (partInfo && partInfo.raw_id) {
                 let pUnit = 'NOS', rUnit = 'NOS';
@@ -262,6 +274,8 @@ export default function ReportForm({ initialData, onSuccess, onCancel, userId })
         });
     }
     setAvailableMaterials(matStock);
+    setProductionReportsError('');
+    setProductionReportsReady(true);
   };
 
   useEffect(() => {
@@ -360,6 +374,10 @@ export default function ReportForm({ initialData, onSuccess, onCancel, userId })
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!productionReportsReady) {
+      alert(productionReportsError || 'Production material data is still loading. Please try again.');
+      return;
+    }
     if (!validate()) return;
 
     const availHrs = parseFloat(formData.available_hours) || 0;

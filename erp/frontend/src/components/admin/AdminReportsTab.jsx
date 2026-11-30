@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../supabaseClient';
+import { deleteProductionReport, fetchProductionReports } from '../../apiClient';
 import { Clock, Trash2 } from 'lucide-react';
 import { Badge, EmptyState } from './adminComponents';
 
@@ -14,18 +14,23 @@ export default function AdminReportsTab() {
 
   const fetchReports = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('production_reports')
-      .select('*')
-      .order('created_at', { ascending: false });
-    if (!error) setReports(data || []);
-    setLoading(false);
+    try {
+      setReports(await fetchProductionReports());
+    } catch (error) {
+      console.error('Error fetching production reports:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Permanently delete this production record?')) return;
-    await supabase.from('production_reports').delete().eq('id', id);
-    fetchReports();
+    try {
+      await deleteProductionReport(id);
+      await fetchReports();
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   const filtered = reports.filter(r => {
