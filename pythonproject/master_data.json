@@ -1,0 +1,20 @@
+{
+    "operators": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+    ],
+    "machines": [
+        "M1",
+        "M2",
+        "M3"
+    ],
+    "operations": [
+        "OP1",
+        "OP2",
+        "OP3"
+    ],
+    "parts": []
+}
