@@ -62,8 +62,12 @@ In Supabase SQL Editor, run these files **in order**:
 
 ### 1.4 Create Admin User
 1. Supabase Dashboard → Authentication → Users → Add User
-2. Email: `admin@gabril.com`, set a strong password
-3. This account bypasses the approval system automatically
+2. Set the email and a strong password for the company's administrator
+3. Configure the same email as `VITE_ADMIN_EMAIL` in the frontend and `ADMIN_EMAIL` in the backend
+
+If either setting is blank or they do not match, the frontend and backend may disagree
+about which account is the administrator. `VITE_ADMIN_EMAIL` is public build-time
+configuration, not a credential; access still requires a valid Supabase login.
 
 ---
 
@@ -84,6 +88,7 @@ Edit `frontend/.env`:
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key-here
 VITE_API_URL=http://localhost:5000
+VITE_ADMIN_EMAIL=admin@example.com
 VITE_COMPANY_NAME=Gabril Industries
 VITE_COMPANY_LOGO_URL=/GABRIL-LOGO-removebg.png
 VITE_COMPANY_FAVICON_URL=/Gab-icon.png
@@ -262,6 +267,7 @@ Set environment variables in Vercel Dashboard → Project Settings → Environme
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
 - `VITE_API_URL` → your backend URL (e.g., Railway URL)
+- `VITE_ADMIN_EMAIL` → administrator email; must match backend `ADMIN_EMAIL`
 - `VITE_COMPANY_NAME`, `VITE_COMPANY_LOGO_URL`, `VITE_COMPANY_FAVICON_URL` → optional UI branding
 
 ### Backend (Railway / Render)
@@ -280,10 +286,11 @@ Always runs **on the factory LAN** — cannot be deployed to cloud (needs LAN ac
 | `VITE_SUPABASE_URL` | Frontend | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Frontend | Supabase public (anon) key |
 | `VITE_API_URL` | Frontend | Backend API base URL |
+| `VITE_ADMIN_EMAIL` | Frontend | Company administrator identity used for the Admin Panel |
 | `PORT` | Backend | Fastify server port (default 5000) |
 | `DATABASE_URL` | Backend | PostgreSQL connection string used by Prisma |
 | `COMPANY_NAME` | Backend | Company name displayed in the production export |
-| `ADMIN_EMAIL` | Backend | Optional additional admin recipient for manual-attendance notices |
+| `ADMIN_EMAIL` | Backend | Administrator override and Telegram recipient; match `VITE_ADMIN_EMAIL` |
 | `COMPANY_PORTAL_URL` | Backend | Optional company ERP link in Telegram notices |
 | `SUPABASE_URL` | Backend + Setup script + Bridge | Supabase project URL |
 | `SUPABASE_ANON_KEY` | Backend | Public Supabase key used to validate access tokens |

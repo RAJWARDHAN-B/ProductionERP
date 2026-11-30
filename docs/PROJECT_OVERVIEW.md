@@ -121,8 +121,8 @@ The backend migration is incremental: Prisma currently models `production_report
 and `user_approvals` for the Excel and attendance-notification endpoints. Those API
 routes validate Supabase access tokens and approved roles; most ERP modules still
 access Supabase from the browser. A complete schema baseline and migration are still
-required before broader backend adoption. The frontend administrator identity also
-remains company-specific and needs to be configurable before another company's rollout.
+required before broader backend adoption. The frontend administrator identity is now
+build-time configurable; additional company-specific assumptions remain in other modules.
 
 ---
 

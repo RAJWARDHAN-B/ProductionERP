@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
+import { isCompanyAdmin } from './companyAccess';
 import { Eye, EyeOff } from 'lucide-react';
 import CompanyLogo from './components/CompanyLogo';
 import ProductionLayout from './components/ProductionLayout';
@@ -44,8 +45,9 @@ export default function App() {
   };
 
   const handleSessionChange = async (currentSession) => {
-    if (currentSession.user.email === 'admin@gabril.com') {
+    if (isCompanyAdmin(currentSession.user.email)) {
       setIsApproved(true);
+      setUserRole('admin');
       setSession(currentSession);
       setLoading(false);
       return;
@@ -84,7 +86,7 @@ export default function App() {
     return <Auth setError={console.error} />;
   }
 
-  if (session.user.email === 'admin@gabril.com') {
+  if (userRole === 'admin') {
     return <AdminPanel session={session} />;
   }
 
@@ -176,7 +178,7 @@ function Auth({ setError }) {
 
       if (!error && resp.data.session) {
         // Admin bypasses approval check entirely
-        if (email === 'admin@gabril.com') {
+        if (isCompanyAdmin(email)) {
           setLoading(false);
           return;
         }

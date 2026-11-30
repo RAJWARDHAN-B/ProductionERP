@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
+import { isCompanyAdmin } from '../../companyAccess';
 import { AlertCircle, Clock, Check, X, UserCheck, Trash2 } from 'lucide-react';
 import { Badge, EmptyState } from './adminComponents';
 
@@ -129,7 +130,7 @@ export default function AdminApprovalsTab() {
                     </div>
                   </div>
                 </div>
-                {app.email !== 'admin@gabril.com' && (
+                {!isCompanyAdmin(app.email) && app.role !== 'admin' && (
                   <button onClick={() => setStatus(app.id, false)} className="text-slate-400 hover:text-red-500 p-1.5 rounded hover:bg-red-50 transition-colors" title="Revoke Access">
                     <Trash2 size={15} />
                   </button>

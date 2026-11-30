@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/companyBranding.test.js",
+    "test": "node --test src/companyBranding.test.js src/companyAccess.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
