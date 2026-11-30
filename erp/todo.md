@@ -6,7 +6,7 @@ This document consolidates all planned tasks, feature requests, and questions fo
 - [x] Deploy frontend on Vercel
 - [x] Deploy backend on Render
 - [x] Add a cronjob to backend
-- [ ] Change deployed link name to "gabrilerp"
+- [x] Change deployed link name to "gabrilerp"
 - [ ] All data to be visible on the admin panel
 
 ## 2. Authentication & Users

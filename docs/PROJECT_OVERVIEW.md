@@ -27,8 +27,8 @@ Gabril Industries ERP is a **Manufacturing Execution System (MES)** built as a w
         ┌───────────┴───────────┐
         │                       │
 ┌───────▼────────┐   ┌──────────▼──────────────┐
-│  Node.js       │   │  Python (eSSL Bridge)    │
-│  Backend API   │   │  bridge.py               │
+│  Fastify API   │   │  Python (eSSL Bridge)    │
+│  + Prisma      │   │  bridge.py               │
 │  (port 5000)   │   │  Runs on factory LAN PC  │
 │  - Excel export│   │  - Reads biometric device│
 │  - Telegram    │   │  - Pushes to Supabase    │
@@ -42,14 +42,14 @@ Gabril Industries ERP is a **Manufacturing Execution System (MES)** built as a w
 
 | Layer | Technology | Version / Notes |
 |-------|-----------|-----------------|
-| Frontend framework | React | 18+, with Vite bundler |
+| Frontend framework | React | 19+, with Vite bundler |
 | Styling | Tailwind CSS | v4 |
 | Icons | Lucide React | v0.577+ |
 | Routing | React Router DOM | v7 |
 | Date utilities | date-fns | v4 |
 | Utilities | Lodash | v4 |
 | Database / Auth | Supabase | PostgreSQL 15, JWT auth |
-| Backend (Excel/Notify) | Node.js + Express | v18+, port 5000 |
+| Backend (Excel/Notify) | Node.js + Fastify + Prisma | Node 20+, port 5000 |
 | Excel generation | ExcelJS | v4+ |
 | Biometric bridge | Python 3.10+ | pyzk, supabase-py, schedule |
 | SPC tool | Python 3 (Tkinter) | numpy, pandas, matplotlib, reportlab |
@@ -86,7 +86,8 @@ ProductionERP/
 │   │   │       └── store/         ← Store sub-components
 │   │   └── package.json
 │   ├── backend/
-│   │   ├── index.js               ← Express API (Excel export, Telegram)
+│   │   ├── src/                   ← Typed Fastify API
+│   │   ├── prisma/schema.prisma   ← Incremental models for existing tables
 │   │   └── package.json
 │   ├── supabase.sql               ← Base schema (production_reports)
 │   ├── purchase_accounts_schema.sql
@@ -111,10 +112,15 @@ ProductionERP/
 │
 ├── references/                    ← Business reference documents (PDFs, Excel)
 │
-├── archive/                       ← Preserved snapshot and source backup
+├── archive/                       ← Preserved project ZIP and source backup
 │
 └── docs/                          ← This documentation directory
 ```
+
+The backend migration is incremental: Prisma currently models `production_reports`
+and `user_approvals` for the Excel and attendance-notification endpoints. Most ERP
+modules still access Supabase from the browser. API authentication/role enforcement
+and a complete schema baseline remain required before production rollout.
 
 ---
 

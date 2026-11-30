@@ -6,7 +6,7 @@
 
 | Tool | Version | Purpose |
 |------|---------|---------|
-| Node.js | 18+ | Frontend (Vite) + Backend (Express) |
+| Node.js | 20.19+ or 22.12+ | Frontend (Vite) + Backend (Fastify, Prisma) |
 | npm | 9+ | Package management |
 | Python | 3.10+ | eSSL bridge |
 | pip | Latest | Python package management |
@@ -123,6 +123,10 @@ npm install
 Create `backend/.env`:
 ```env
 PORT=5000
+DATABASE_URL=postgresql://postgres:your-database-password@your-project-host:5432/postgres
+COMPANY_NAME=Your Company
+ADMIN_EMAIL=admin@example.com
+COMPANY_PORTAL_URL=https://erp.example.com
 SUPABASE_URL=https://your-project-id.supabase.co
 SUPABASE_SERVICE_KEY=your-service-role-key-here
 TELEGRAM_BOT_TOKEN=your-telegram-bot-token
@@ -130,9 +134,21 @@ TELEGRAM_BOT_TOKEN=your-telegram-bot-token
 
 ### Run Backend
 ```bash
+npm run dev
+# → http://localhost:5000
+
+npm test
+npm run build
 npm start
 # → http://localhost:5000
 ```
+
+The backend uses Prisma to read the existing `production_reports` and `user_approvals`
+tables. Set `DATABASE_URL` to the company's PostgreSQL connection string; it is distinct
+from the Supabase URL and API keys. Existing Supabase SQL remains the source of truth
+while the schema is being introspected and migrated incrementally. Do not run a Prisma
+schema migration against an existing company database until its complete schema has been
+introspected and baselined.
 
 ### API Endpoints
 
@@ -256,9 +272,13 @@ Always runs **on the factory LAN** — cannot be deployed to cloud (needs LAN ac
 | `VITE_SUPABASE_URL` | Frontend | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Frontend | Supabase public (anon) key |
 | `VITE_API_URL` | Frontend | Backend API base URL |
-| `PORT` | Backend | Express server port (default 5000) |
-| `SUPABASE_URL` | Backend + Bridge | Supabase project URL |
-| `SUPABASE_SERVICE_KEY` | Backend + Bridge | Service role key (server-side only) |
+| `PORT` | Backend | Fastify server port (default 5000) |
+| `DATABASE_URL` | Backend | PostgreSQL connection string used by Prisma |
+| `COMPANY_NAME` | Backend | Company name displayed in the production export |
+| `ADMIN_EMAIL` | Backend | Optional additional admin recipient for manual-attendance notices |
+| `COMPANY_PORTAL_URL` | Backend | Optional company ERP link in Telegram notices |
+| `SUPABASE_URL` | Setup script + Bridge | Supabase project URL |
+| `SUPABASE_SERVICE_KEY` | Setup script + Bridge | Service role key (server-side only) |
 | `TELEGRAM_BOT_TOKEN` | Backend | Telegram bot token for notifications |
 | `ESSL_DEVICE_IP` | Bridge | Biometric device LAN IP |
 | `ESSL_DEVICE_PORT` | Bridge | ZK protocol port (default 4370) |
@@ -266,6 +286,7 @@ Always runs **on the factory LAN** — cannot be deployed to cloud (needs LAN ac
 
 > [!CAUTION]
 > Never commit `.env` files to git. The `SUPABASE_SERVICE_KEY` has full DB access with no RLS restrictions. Keep it secret.
+> The current API endpoints still need authenticated-user and role checks before they are suitable for production exposure.
 
 ---
 
