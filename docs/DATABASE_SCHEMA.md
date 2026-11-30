@@ -1,6 +1,9 @@
 # Database Schema Reference
 
-> This document summarizes all database tables across the system. See individual `.sql` files in the project root for complete DDL with RLS policies and indexes.
+> Historical schema reference, not a verified inventory of the deployed database.
+> SQL files moved to [erp/database/legacy](../erp/database/legacy/); they do not
+> contain every table or subsequent alteration. Read the
+> [database safety notes](../erp/database/README.md) before applying anything.
 
 ---
 
@@ -76,7 +79,7 @@ CREATE TABLE production_reports (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     date             date NOT NULL,
     shift            text CHECK (shift IN ('1st', '2nd')),
-    machine_no       integer CHECK (machine_no BETWEEN 1 AND 25),
+    machine_no       text, -- admin_schema.sql changes the original integer column
     operator_name    text NOT NULL,
     part_no          text NOT NULL,
     barcode          text,

@@ -103,7 +103,8 @@ CREATE TABLE dispatch_items (
 ```
 
 > [!NOTE]
-> See `dispatch_schema.sql` in the project root for the full DDL.
+> Historical DDL: [dispatch](../erp/database/legacy/dispatch_schema.sql).
+> See [database safety](../erp/database/README.md) before applying SQL.
 
 ---
 

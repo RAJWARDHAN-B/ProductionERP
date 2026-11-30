@@ -40,7 +40,8 @@ flowchart TD
 
 ## 📊 Phase 1: Database Schema Changes
 
-**File:** [`erp/update_schema.sql`](../../erp/update_schema.sql) (extend existing)
+**File:** [`erp/database/legacy/update_schema.sql`](../../erp/database/legacy/update_schema.sql)
+(historical location updated; do not extend/replay without a verified schema baseline)
 
 ### 1.1 — Alter `purchase_orders` Table
 

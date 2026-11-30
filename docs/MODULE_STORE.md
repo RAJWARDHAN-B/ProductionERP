@@ -261,5 +261,6 @@ CREATE TABLE mrn_items (
 ```
 
 > [!NOTE]
-> See `material_requisition_schema.sql` in the project root for the full DDL.
+> Historical DDL: [material requisitions](../erp/database/legacy/material_requisition_schema.sql).
+> See [database safety](../erp/database/README.md) before applying SQL.
 

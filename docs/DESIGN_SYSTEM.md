@@ -1,6 +1,7 @@
 # Design System & UI Guidelines
 
-> Source of truth: [`DESIGN.md`](../erp/DESIGN.md)
+> Original guidelines: [archived DESIGN.md](./archive/erp/DESIGN.md).
+> Preserve current layouts during refactoring; the archive is historical context.
 
 ---
 

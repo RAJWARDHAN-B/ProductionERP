@@ -32,27 +32,22 @@ does not currently implement shared-database tenant isolation.
 2. Note your **Project URL** and **Anon Key** (Settings → API)
 3. Note your **Service Role Key** (Settings → API → `service_role`)
 
-### 1.2 Run Database Migrations
-In Supabase SQL Editor, run these files **in order**:
+### 1.2 Verify the Database Before Running the App
 
-```
-1. supabase.sql                      ← production_reports, user_approvals
-2. admin_schema.sql                  ← machines, parts, operators, why_reasons
-3. admin_dropdowns_schema.sql        ← dropdown master data
-4. purchase_accounts_schema.sql      ← suppliers, purchase_orders, grn, accounts tables
-5. quality_schema.sql                ← quality tables
-6. inspection_schema.sql             ← inspection_reports
-7. material_requisition_schema.sql   ← store/MRN tables
-8. dispatch_schema.sql               ← dispatch tables
-9. sale_bills_schema.sql             ← customer POs, sale bills
-10. seed_ledger_groups.sql           ← Accounts ledger group seed data
-11. add_telegram_chat_id.sql         ← adds telegram_chat_id to user_approvals
-12. attendance_late_early_migration.sql ← adds late_mins/early_mins to attendance_daily
-13. shift_overrides_migration.sql    ← employee_shift_overrides table
-```
+Historical SQL now lives in [erp/database/legacy](../erp/database/legacy/).
+It is **not a complete, safe fresh-install migration sequence**. For example,
+`supabase.sql` does not create `user_approvals`, the WIP table DDL is absent, and
+`admin_schema.sql` contains destructive truncation and company-specific seeds.
 
-> [!WARNING]
-> Run these in order — later files reference tables created by earlier ones.
+For development, use a schema-verified development clone with anonymized fixtures,
+not the production database. Compare its schema with the partial Prisma models.
+A new company database cannot yet be reliably bootstrapped from these files alone.
+See the [database safety notes](../erp/database/README.md) and
+[schema-baseline phase](./plans/ERP_REFACTOR_PLAN.md#phase-1---verified-schema-inventory).
+
+Do not replay legacy SQL, run `prisma db push`, or create/apply Prisma migrations
+on an existing company database until its complete schema has been reviewed and
+baselined. No automated fresh-install database bootstrap is provided yet.
 
 ### 1.3 Enable Authentication
 1. Supabase Dashboard → Authentication → Providers
@@ -77,10 +72,10 @@ configuration, not a credential; access still requires a valid Supabase login.
 cd erp/frontend
 
 # Install dependencies
-npm install
+npm ci
 
 # Create environment file
-cp ../env.example .env
+cp .env.example .env
 ```
 
 Edit `frontend/.env`:
@@ -120,9 +115,10 @@ npm run build
 cd erp/backend
 
 # Install dependencies
-npm install
+npm ci
 
-# Create environment file
+# Create environment file, then fill it with this deployment's values
+cp .env.example .env
 ```
 
 Create `backend/.env`:
@@ -134,7 +130,6 @@ ADMIN_EMAIL=admin@example.com
 COMPANY_PORTAL_URL=https://erp.example.com
 SUPABASE_URL=https://your-project-id.supabase.co
 SUPABASE_ANON_KEY=your-supabase-anon-key
-SUPABASE_SERVICE_KEY=your-service-role-key-here
 TELEGRAM_BOT_TOKEN=your-telegram-bot-token
 ```
 
@@ -155,10 +150,13 @@ npm start
 # → http://localhost:5000
 ```
 
+The running API does not require `SUPABASE_SERVICE_KEY`. That secret is needed only
+by tools such as the bridge; never copy it into the frontend environment.
+
 The backend uses Prisma to access the existing `production_reports` and `user_approvals`
 tables. Set `DATABASE_URL` to the company's PostgreSQL connection string; it is distinct
-from the Supabase URL and API keys. Existing Supabase SQL remains the source of truth
-while the schema is being introspected and migrated incrementally. Do not run a Prisma
+from the Supabase URL and API keys. The deployed database DDL must be verified; the
+historical SQL is incomplete. Do not run a Prisma
 schema migration against an existing company database until its complete schema has been
 introspected and baselined.
 
@@ -184,6 +182,27 @@ production, material, purchase, accounts, store, quality, HR, dispatch, or NPD r
 the configured administrator is also allowed. A single `date` filter cannot be combined
 with a date range. If `limit` is omitted, the endpoint returns all matching reports to
 preserve existing screen behavior.
+
+See the [API reference](./API.md) for request/response fields and important
+write-path limitations. Unit tests do not verify deployed WIP column types,
+foreign keys, rollback, or concurrency.
+
+### Validation
+
+Run these commands from the repository root:
+
+```bash
+npm --prefix erp/backend test
+npm --prefix erp/backend run build
+npm --prefix erp/frontend test
+npm --prefix erp/frontend run build
+npm --prefix erp/frontend run lint
+```
+
+The backend build generates Prisma Client and compiles TypeScript; it does not
+apply migrations. Frontend lint has existing hook/unused-variable/refresh violations and
+the production build reports a large-chunk warning. Run the tests/builds even if
+working around that known lint baseline. `GET /health` is liveness only.
 
 ---
 
@@ -288,6 +307,9 @@ Set environment variables in Vercel Dashboard → Project Settings → Environme
 ### Backend (Railway / Render)
 
 Deploy `erp/backend/` as a Node.js service. Set environment variables on the platform.
+Use `npm ci && npm run build` as the build command and `npm start` as the start
+command. This generates Prisma Client and compiles the server; it does not migrate
+the database. Resolve the schema-baseline gate before production schema changes.
 
 ### eSSL Bridge
 Always runs **on the factory LAN** — cannot be deployed to cloud (needs LAN access to biometric device).
@@ -309,7 +331,7 @@ Always runs **on the factory LAN** — cannot be deployed to cloud (needs LAN ac
 | `COMPANY_PORTAL_URL` | Backend | Optional company ERP link in Telegram notices |
 | `SUPABASE_URL` | Backend + Setup script + Bridge | Supabase project URL |
 | `SUPABASE_ANON_KEY` | Backend | Public Supabase key used to validate access tokens |
-| `SUPABASE_SERVICE_KEY` | Setup script + Bridge | Service role key (server-side only) |
+| `SUPABASE_SERVICE_KEY` | Bridge / legacy setup helper | Service role key; not needed by the running API |
 | `TELEGRAM_BOT_TOKEN` | Backend | Telegram bot token for notifications |
 | `ESSL_DEVICE_IP` | Bridge | Biometric device LAN IP |
 | `ESSL_DEVICE_PORT` | Bridge | ZK protocol port (default 4370) |

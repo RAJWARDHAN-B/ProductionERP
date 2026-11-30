@@ -13,5 +13,7 @@ Manufacturing ERP application and supporting factory tools.
 - [archive/](./archive/) - Preserved project ZIP and source backup.
 
 Start with the [project overview](./docs/PROJECT_OVERVIEW.md) and
-[setup guide](./docs/SETUP_GUIDE.md). The current application is being adapted
-for separate company deployments; see the setup guide for current limitations.
+[setup guide](./docs/SETUP_GUIDE.md). To resume refactoring, read the
+[phase-wise implementation plan](./docs/plans/ERP_REFACTOR_PLAN.md), including its
+handoff checklist and current blockers. The target is a separate deployment and
+database per company; broader company configurability remains in progress.

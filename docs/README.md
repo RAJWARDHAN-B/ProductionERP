@@ -1,8 +1,26 @@
-# Gabril ERP — Project Documentation Index
+# ProductionERP documentation
 
-> **Company:** Gabril Industries Pvt. Ltd.  
-> **System:** Manufacturing Execution System (MES) / ERP Portal  
-> **Stack:** React + Vite, Supabase (PostgreSQL + Auth), Node.js, Python  
+Manufacturing ERP originally built for Gabril Industries, now being adapted for
+separate company deployments. The target architecture is React/Vite + TypeScript
+Fastify + Prisma/PostgreSQL, retaining Supabase Auth. Most modules are still on
+direct browser-to-Supabase access; this is an incremental migration, not a finished
+generic ERP.
+
+## Resume work
+
+Read the [implementation plan](./plans/ERP_REFACTOR_PLAN.md) first. It records
+completed foundations, unverified work, dependencies, phase acceptance criteria,
+suggested commits, and a checklist for the next session.
+
+Current engineering documentation:
+
+- [Setup and deployment](./SETUP_GUIDE.md)
+- [Architecture and migration boundary](./ARCHITECTURE.md)
+- [API contract and current limitations](./API.md)
+- [Database safety and missing baseline](../erp/database/README.md)
+
+The module guides below describe existing workflows and may contain historical
+company assumptions. They are not evidence of live schema or release readiness.
 
 ---
 
@@ -22,7 +40,7 @@
 | [NPD](./MODULE_DISPATCH.md#module-npd-new-product-development) | New Product Development Gantt & remarks |
 | [ESSL_BRIDGE.md](./ESSL_BRIDGE.md) | Biometric attendance bridge (eSSL → Supabase) |
 | [SPC_TOOL.md](./SPC_TOOL.md) | Statistical Process Control desktop app |
-| [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Full database schema reference |
+| [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Historical schema reference; not a verified full baseline |
 | [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | UI/UX patterns, theme colors, component conventions |
 | [SETUP_GUIDE.md](./SETUP_GUIDE.md) | End-to-end environment setup and deployment guide |
 
@@ -36,6 +54,8 @@
 - [Python attendance bridge plan](./plans/att_implement_py.md)
 - [Accounts phase 1 walkthrough](./walkthroughs/walkthrough_accounts_phase1.md)
 - [Accounts phase 2 walkthrough](./walkthroughs/walkthrough_accounts_phase2.md)
+- [Archived ERP notes](./archive/erp/README.md) - design notes, attendance proposals,
+  accounts roadmap, old implementation plan, and todo list moved from `erp/`
 
 The plans and walkthroughs describe work at the time they were written and
 may not reflect the current implementation.
@@ -48,7 +68,7 @@ may not reflect the current implementation.
 
 | Role | Layout Component | Theme Color |
 |------|-----------------|-------------|
-| `admin` (admin@gabril.com) | `AdminPanel` | Emerald |
+| `admin` (configured administrator) | `AdminPanel` | Emerald |
 | `production` / `material` | `ProductionLayout` | Indigo |
 | `purchase` | `PurchaseLayout` | Cyan |
 | `accounts` | `AccountsLayout` | Teal |

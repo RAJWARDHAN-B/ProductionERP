@@ -363,5 +363,7 @@ CREATE TABLE billing_accounts (
 ```
 
 > [!NOTE]
-> See `purchase_accounts_schema.sql` and `sale_bills_schema.sql` in the project root for the complete DDL with all indexes and RLS policies.
+> Historical DDL: [purchase/accounts](../erp/database/legacy/purchase_accounts_schema.sql)
+> and [sale bills](../erp/database/legacy/sale_bills_schema.sql).
+> These are not a complete migration baseline; see [database safety](../erp/database/README.md).
 

@@ -196,5 +196,7 @@ CREATE TABLE quality_rejections (
 ```
 
 > [!NOTE]
-> See `quality_schema.sql` and `inspection_schema.sql` in the project root for the full DDL.
+> Historical DDL: [quality](../erp/database/legacy/quality_schema.sql) and
+> [inspection](../erp/database/legacy/inspection_schema.sql).
+> See [database safety](../erp/database/README.md) before applying SQL.
 
